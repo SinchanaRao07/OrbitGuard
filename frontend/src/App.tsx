@@ -1,5 +1,4 @@
-
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -8,7 +7,6 @@ import {
   ChevronDown,
   CircleHelp,
   Command,
-  Crosshair,
   Gauge,
   Globe2,
   Menu,
@@ -43,11 +41,48 @@ const nav: { label: Page; icon: typeof Globe2 }[] = [
   { label: 'Sensor Network', icon: Radar }
 ];
 
+/* PAGE SUBTITLES */
+
+const subtitles: Record<Page, string> = {
+  'Overview':
+    'Monitor orbital activity, assess conjunction risks, and coordinate simulated response decisions.',
+  'Orbital Map':
+    'Explore simulated satellites and orbital debris in three dimensions.',
+  'Conjunction Alerts':
+    'Review simulated close-approach events and prioritise responses.',
+  'AI Assistant':
+    'Ask the decision-support assistant about alerts and response options.',
+  'Sensor Network':
+    'Track the health, latency and coverage of the simulated sensor nodes.'
+};
+
+/* SENSOR DATA */
+
+type Sensor = {
+  id: string;
+  name: string;
+  kind: 'GROUND' | 'SPACECRAFT';
+  signal: number;
+  latency: number;
+  tracked: number;
+};
+
+const sensorSeed: Sensor[] = [
+  { id: 'NODE-01', name: 'LEO optical array',        kind: 'GROUND',     signal: 96, latency: 42, tracked: 5120 },
+  { id: 'NODE-02', name: 'Radar station Alpha',      kind: 'GROUND',     signal: 88, latency: 58, tracked: 4310 },
+  { id: 'NODE-03', name: 'Onboard proximity sensor', kind: 'SPACECRAFT', signal: 99, latency: 18, tracked: 12 },
+  { id: 'NODE-04', name: 'Ground relay network',     kind: 'GROUND',     signal: 92, latency: 35, tracked: 0 }
+];
+
+const sensorState = (v: number) =>
+  v >= 90 ? 'online' : v >= 75 ? 'degraded' : 'offline';
+
 function App() {
   const [page, setPage] = useState<Page>('Overview');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filter, setFilter] = useState('All objects');
   const [question, setQuestion] = useState('');
+  const [sensors, setSensors] = useState<Sensor[]>(sensorSeed);
 
   const [messages, setMessages] = useState([
     {
@@ -62,6 +97,37 @@ function App() {
         o => filter === 'All objects' || o.kind === filter
       ),
     [filter]
+  );
+
+  /* Simulated sensor telemetry: values drift every 3 seconds */
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setSensors(list =>
+        list.map(s => ({
+          ...s,
+          signal: Math.max(
+            60,
+            Math.min(100, s.signal + Math.round(Math.random() * 4 - 2))
+          ),
+          latency: Math.max(10, s.latency + Math.round(Math.random() * 6 - 3))
+        }))
+      );
+    }, 3000);
+
+    return () => clearInterval(t);
+  }, []);
+
+  const onlineCount = sensors.filter(
+    s => sensorState(s.signal) === 'online'
+  ).length;
+
+  const avgSignal = Math.round(
+    sensors.reduce((a, s) => a + s.signal, 0) / sensors.length
+  );
+
+  const avgLatency = Math.round(
+    sensors.reduce((a, s) => a + s.latency, 0) / sensors.length
   );
 
   const send = () => {
@@ -143,7 +209,7 @@ function App() {
 
               <span>{item.label}</span>
 
-              {item.label === 'Conjunction Alerts' && <em>3</em>}
+              {item.label === 'Conjunction Alerts' && <em>{alerts.length}</em>}
             </button>
           ))}
         </nav>
@@ -249,10 +315,7 @@ function App() {
                 {page === 'Overview' ? 'Mission overview' : page}
               </h1>
 
-              <p>
-                Monitor orbital activity, assess conjunction risks,
-                and coordinate simulated response decisions.
-              </p>
+              <p>{subtitles[page]}</p>
             </div>
 
             <div className="heading-actions">
@@ -277,7 +340,7 @@ function App() {
 
           {page === 'Overview' && <>
 
-            {/* NEW MISSION STATUS BANNER */}
+            {/* MISSION STATUS BANNER */}
 
             <section className="mission-banner">
 
@@ -328,7 +391,7 @@ function App() {
               <Metric
                 icon={AlertTriangle}
                 label="ACTIVE CONJUNCTIONS"
-                value="03"
+                value={String(alerts.length).padStart(2, '0')}
                 change="1 high priority"
                 note="requiring attention"
                 color="orange"
@@ -365,20 +428,29 @@ function App() {
                 <div className="panel-head">
 
                   <div>
-                    <div className="panel-kicker">LIVE TRACKING</div>
+                    <div className="panel-kicker">SIMULATED TRACKING</div>
                     <h2>Orbital environment</h2>
                   </div>
 
                   <button className="small-select">
                     <span className="pulse" />
-                    Live data
+                    Demo data
                     <ChevronDown size={13} />
                   </button>
 
                 </div>
 
-                <div className="orbit-visual">
-                  <OrbitScene compact />
+                <OrbitScene compact />
+
+                <div className="orbit-footer">
+                  <span>
+                    <span className="pulse" />
+                    SIMULATION ACTIVE
+                  </span>
+
+                  <button onClick={() => setPage('Orbital Map')}>
+                    Explore orbital map <span>↗</span>
+                  </button>
                 </div>
 
               </section>
@@ -392,7 +464,10 @@ function App() {
                   <div>
                     <div className="panel-kicker">THREAT ASSESSMENT</div>
                     <h2>
-                      Conjunction alerts <span className="count">03</span>
+                      Conjunction alerts{' '}
+                      <span className="count">
+                        {String(alerts.length).padStart(2, '0')}
+                      </span>
                     </h2>
                   </div>
 
@@ -581,7 +656,7 @@ function App() {
 
             </div>
 
-            {/* NEW MONITORING ACTIVITY SECTION */}
+            {/* MONITORING ACTIVITY SECTION */}
 
             <section className="mission-activity">
 
@@ -598,7 +673,10 @@ function App() {
 
               <div className="activity-grid">
 
-                <div className="activity-card">
+                <div
+                  className="activity-card clickable"
+                  onClick={() => setPage('Orbital Map')}
+                >
 
                   <div className="activity-icon blue">
                     <Satellite size={19} />
@@ -614,7 +692,10 @@ function App() {
 
                 </div>
 
-                <div className="activity-card">
+                <div
+                  className="activity-card clickable"
+                  onClick={() => setPage('Conjunction Alerts')}
+                >
 
                   <div className="activity-icon orange">
                     <AlertTriangle size={19} />
@@ -622,7 +703,7 @@ function App() {
 
                   <div className="activity-copy">
                     <span>COLLISION ASSESSMENT</span>
-                    <strong>3 events detected</strong>
+                    <strong>{alerts.length} events detected</strong>
                     <small>Review conjunction alerts</small>
                   </div>
 
@@ -630,7 +711,10 @@ function App() {
 
                 </div>
 
-                <div className="activity-card">
+                <div
+                  className="activity-card clickable"
+                  onClick={() => setPage('Sensor Network')}
+                >
 
                   <div className="activity-icon green">
                     <Wifi size={19} />
@@ -638,11 +722,17 @@ function App() {
 
                   <div className="activity-copy">
                     <span>SENSOR NETWORK</span>
-                    <strong>4 nodes online</strong>
+                    <strong>{onlineCount} nodes online</strong>
                     <small>Simulated sensor telemetry</small>
                   </div>
 
-                  <span className="activity-status">ONLINE</span>
+                  <span
+                    className={`activity-status ${
+                      onlineCount < sensors.length ? 'warning' : ''
+                    }`}
+                  >
+                    {onlineCount < sensors.length ? 'DEGRADED' : 'ONLINE'}
+                  </span>
 
                 </div>
 
@@ -867,38 +957,73 @@ function App() {
 
               </div>
 
+              <div className="sensor-summary">
+                <div>
+                  <span>NODES ONLINE</span>
+                  <b>{onlineCount}/{sensors.length}</b>
+                </div>
+                <div>
+                  <span>AVG SIGNAL</span>
+                  <b>{avgSignal}%</b>
+                </div>
+                <div>
+                  <span>AVG LATENCY</span>
+                  <b>{avgLatency} ms</b>
+                </div>
+                <div>
+                  <span>COVERAGE</span>
+                  <b>Global LEO</b>
+                </div>
+              </div>
+
               <div className="sensor-grid">
 
-                {[
-                  'LEO optical array',
-                  'Radar station Alpha',
-                  'Onboard proximity sensor',
-                  'Ground relay network'
-                ].map((s, i) => (
-                  <div className="sensor-card" key={s}>
+                {sensors.map(s => {
+                  const st = sensorState(s.signal);
 
-                    <div className="sensor-card-head">
-                      <Radio size={19} />
-                      <span className="sensor-online">● ONLINE</span>
+                  return (
+                    <div className={`sensor-card ${st}`} key={s.id}>
+
+                      <div className="sensor-card-head">
+                        <Radio size={19} />
+                        <span className={`sensor-state ${st}`}>
+                          ● {st.toUpperCase()}
+                        </span>
+                      </div>
+
+                      <b>{s.name}</b>
+
+                      <small>
+                        {s.id} · {s.kind}
+                      </small>
+
+                      <div className="sensor-bar">
+                        <i className={st} style={{ width: `${s.signal}%` }} />
+                      </div>
+
+                      <div className="sensor-foot">
+                        <span>Signal quality</span>
+                        <b>{s.signal}%</b>
+                      </div>
+
+                      <div className="sensor-metrics">
+                        <div>
+                          <span>LATENCY</span>
+                          <b>{s.latency} ms</b>
+                        </div>
+                        <div>
+                          <span>OBJECTS TRACKED</span>
+                          <b>{s.tracked.toLocaleString()}</b>
+                        </div>
+                        <div>
+                          <span>LAST SYNC</span>
+                          <b>just now</b>
+                        </div>
+                      </div>
+
                     </div>
-
-                    <b>{s}</b>
-
-                    <small>
-                      NODE-0{i + 1} · {i === 2 ? 'SPACECRAFT' : 'GROUND'}
-                    </small>
-
-                    <div className="sensor-bar">
-                      <i style={{ width: `${[96, 88, 99, 92][i]}%` }} />
-                    </div>
-
-                    <div className="sensor-foot">
-                      <span>Signal quality</span>
-                      <b>{[96, 88, 99, 92][i]}%</b>
-                    </div>
-
-                  </div>
-                ))}
+                  );
+                })}
 
               </div>
 

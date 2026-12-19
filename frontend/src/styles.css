@@ -812,3 +812,62 @@ html {
 @media (max-width: 1100px) {
   .activity-grid { grid-template-columns: 1fr; }
 }
+.sensor-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.sensor-summary > div {
+  border: 1px solid #25354a;
+  background: #0f1a29;
+  border-radius: 7px;
+  padding: 12px 14px;
+}
+.sensor-summary span {
+  display: block;
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: 0.7px;
+  color: #73849c;
+}
+.sensor-summary b {
+  display: block;
+  margin-top: 7px;
+  font: 600 20px 'Space Grotesk', sans-serif;
+  color: #e7edf8;
+}
+
+.sensor-state { font: 8px 'DM Mono', monospace; }
+.sensor-state.online   { color: #69d7a5; }
+.sensor-state.degraded { color: #e9c16f; }
+.sensor-state.offline  { color: #ff936d; }
+
+.sensor-card.degraded { border-color: #5a4a2a; }
+.sensor-card.offline  { border-color: #5a3128; }
+.sensor-bar i { transition: width 0.6s ease; }
+.sensor-bar i.degraded { background: linear-gradient(90deg, #b8862e, #e9c16f); }
+.sensor-bar i.offline  { background: linear-gradient(90deg, #b5452f, #ff936d); }
+
+.sensor-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #26364a;
+}
+.sensor-metrics span {
+  display: block;
+  font: 8px 'DM Mono', monospace;
+  color: #73849c;
+}
+.sensor-metrics b {
+  display: block;
+  margin-top: 5px;
+  font: 11px 'DM Mono', monospace;
+  color: #d3e0ee;
+}
+
+@media (max-width: 760px) {
+  .sensor-summary { grid-template-columns: repeat(2, 1fr); }
+}
