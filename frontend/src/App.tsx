@@ -1,4 +1,6 @@
+
 import { useEffect, useMemo, useState } from 'react';
+
 import {
   Activity,
   AlertTriangle,
@@ -9,6 +11,7 @@ import {
   Command,
   Gauge,
   Globe2,
+  LogOut,
   Menu,
   MessageSquare,
   Radio,
@@ -25,6 +28,8 @@ import {
 
 import { alerts, objects } from './data';
 import OrbitScene from './OrbitScene';
+import AuthPage from './pages/AuthPage';
+import { useAuth } from './context/AuthContext';
 
 type Page =
   | 'Overview'
@@ -41,10 +46,8 @@ const nav: { label: Page; icon: typeof Globe2 }[] = [
   { label: 'Sensor Network', icon: Radar }
 ];
 
-/* PAGE SUBTITLES */
-
 const subtitles: Record<Page, string> = {
-  'Overview':
+  Overview:
     'Monitor orbital activity, assess conjunction risks, and coordinate simulated response decisions.',
   'Orbital Map':
     'Explore simulated satellites and orbital debris in three dimensions.',
@@ -56,8 +59,6 @@ const subtitles: Record<Page, string> = {
     'Track the health, latency and coverage of the simulated sensor nodes.'
 };
 
-/* SENSOR DATA */
-
 type Sensor = {
   id: string;
   name: string;
@@ -68,16 +69,46 @@ type Sensor = {
 };
 
 const sensorSeed: Sensor[] = [
-  { id: 'NODE-01', name: 'LEO optical array',        kind: 'GROUND',     signal: 96, latency: 42, tracked: 5120 },
-  { id: 'NODE-02', name: 'Radar station Alpha',      kind: 'GROUND',     signal: 88, latency: 58, tracked: 4310 },
-  { id: 'NODE-03', name: 'Onboard proximity sensor', kind: 'SPACECRAFT', signal: 99, latency: 18, tracked: 12 },
-  { id: 'NODE-04', name: 'Ground relay network',     kind: 'GROUND',     signal: 92, latency: 35, tracked: 0 }
+  {
+    id: 'NODE-01',
+    name: 'LEO optical array',
+    kind: 'GROUND',
+    signal: 96,
+    latency: 42,
+    tracked: 5120
+  },
+  {
+    id: 'NODE-02',
+    name: 'Radar station Alpha',
+    kind: 'GROUND',
+    signal: 88,
+    latency: 58,
+    tracked: 4310
+  },
+  {
+    id: 'NODE-03',
+    name: 'Onboard proximity sensor',
+    kind: 'SPACECRAFT',
+    signal: 99,
+    latency: 18,
+    tracked: 12
+  },
+  {
+    id: 'NODE-04',
+    name: 'Ground relay network',
+    kind: 'GROUND',
+    signal: 92,
+    latency: 35,
+    tracked: 0
+  }
 ];
 
 const sensorState = (v: number) =>
   v >= 90 ? 'online' : v >= 75 ? 'degraded' : 'offline';
 
 function App() {
+  const { user, loading, logout } = useAuth();
+
   const [page, setPage] = useState<Page>('Overview');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filter, setFilter] = useState('All objects');
@@ -99,8 +130,6 @@ function App() {
     [filter]
   );
 
-  /* Simulated sensor telemetry: values drift every 3 seconds */
-
   useEffect(() => {
     const t = setInterval(() => {
       setSensors(list =>
@@ -110,7 +139,10 @@ function App() {
             60,
             Math.min(100, s.signal + Math.round(Math.random() * 4 - 2))
           ),
-          latency: Math.max(10, s.latency + Math.round(Math.random() * 6 - 3))
+          latency: Math.max(
+            10,
+            s.latency + Math.round(Math.random() * 6 - 3)
+          )
         }))
       );
     }, 3000);
@@ -147,6 +179,30 @@ function App() {
     setQuestion('');
   };
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+      alert('Logout failed. Please try again.');
+    }
+  };
+
+  // Wait until Firebase finishes checking the login session.
+  if (loading) {
+    return (
+      <div className="auth-loading">
+        <div className="auth-spinner" />
+        <p>Connecting to OrbitGuard...</p>
+      </div>
+    );
+  }
+
+  // Show the authentication page to logged-out users.
+  if (!user) {
+    return <AuthPage />;
+  }
+
   return (
     <div className="app-shell">
 
@@ -175,6 +231,7 @@ function App() {
           <button
             className="icon-btn mobile-close"
             onClick={() => setMobileOpen(false)}
+            aria-label="Close sidebar"
           >
             <X size={18} />
           </button>
@@ -209,7 +266,9 @@ function App() {
 
               <span>{item.label}</span>
 
-              {item.label === 'Conjunction Alerts' && <em>{alerts.length}</em>}
+              {item.label === 'Conjunction Alerts' && (
+                <em>{alerts.length}</em>
+              )}
             </button>
           ))}
         </nav>
@@ -230,25 +289,55 @@ function App() {
             </div>
           </div>
 
-          <button className="nav-item">
+          <button
+            className="nav-item"
+            onClick={() =>
+              alert('Settings panel is coming soon.')
+            }
+          >
             <Settings size={17} />
             Settings
           </button>
 
-          <button className="nav-item">
+          <button
+            className="nav-item"
+            onClick={() =>
+              alert('OrbitGuard documentation is coming soon.')
+            }
+          >
             <CircleHelp size={17} />
             Documentation
           </button>
 
-          <div className="profile">
-            <div className="avatar">OC</div>
+          {/* FIREBASE USER PROFILE */}
 
-            <div>
-              <b>Operations Crew</b>
-              <small>Project workspace</small>
+          <div className="profile">
+
+            <div className="avatar">
+              {(user.displayName || user.email || 'OC')
+                .charAt(0)
+                .toUpperCase()}
             </div>
 
-            <ChevronDown size={15} />
+            <div className="profile-details">
+              <b>
+                {user.displayName || 'Operations Crew'}
+              </b>
+
+              <small>
+                {user.email || 'Authenticated user'}
+              </small>
+            </div>
+
+            <button
+              className="icon-btn logout-btn"
+              title="Logout"
+              aria-label="Logout"
+              onClick={handleLogout}
+            >
+              <LogOut size={17} />
+            </button>
+
           </div>
 
         </div>
@@ -267,6 +356,7 @@ function App() {
             <button
               className="icon-btn menu-btn"
               onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
             >
               <Menu size={19} />
             </button>
@@ -284,16 +374,32 @@ function App() {
               LIVE SIMULATION
             </div>
 
-            <button className="icon-btn">
+            <button
+              className="icon-btn"
+              title="Search"
+              onClick={() =>
+                alert('Search functionality is coming soon.')
+              }
+            >
               <Search size={18} />
             </button>
 
-            <button className="icon-btn notification">
+            <button
+              className="icon-btn notification"
+              title="Notifications"
+              onClick={() =>
+                setPage('Conjunction Alerts')
+              }
+            >
               <Bell size={18} />
               <i />
             </button>
 
-            <div className="top-avatar">OC</div>
+            <div className="top-avatar">
+              {(user.displayName || user.email || 'OC')
+                .charAt(0)
+                .toUpperCase()}
+            </div>
 
           </div>
         </header>
@@ -320,7 +426,12 @@ function App() {
 
             <div className="heading-actions">
 
-              <button className="btn-secondary">
+              <button
+                className="btn-secondary"
+                onClick={() =>
+                  alert('View configuration is coming soon.')
+                }
+              >
                 <SlidersHorizontal size={15} />
                 Configure view
               </button>
@@ -339,8 +450,6 @@ function App() {
           {/* MISSION OVERVIEW */}
 
           {page === 'Overview' && <>
-
-            {/* MISSION STATUS BANNER */}
 
             <section className="mission-banner">
 
@@ -428,7 +537,9 @@ function App() {
                 <div className="panel-head">
 
                   <div>
-                    <div className="panel-kicker">SIMULATED TRACKING</div>
+                    <div className="panel-kicker">
+                      SIMULATED TRACKING
+                    </div>
                     <h2>Orbital environment</h2>
                   </div>
 
@@ -462,7 +573,9 @@ function App() {
                 <div className="panel-head">
 
                   <div>
-                    <div className="panel-kicker">THREAT ASSESSMENT</div>
+                    <div className="panel-kicker">
+                      THREAT ASSESSMENT
+                    </div>
                     <h2>
                       Conjunction alerts{' '}
                       <span className="count">
@@ -530,7 +643,9 @@ function App() {
                     className="small-select"
                     onClick={() =>
                       setFilter(
-                        filter === 'All objects' ? 'Debris' : 'All objects'
+                        filter === 'All objects'
+                          ? 'Debris'
+                          : 'All objects'
                       )
                     }
                   >
@@ -590,7 +705,9 @@ function App() {
                 <div className="panel-head">
 
                   <div>
-                    <div className="panel-kicker">DECISION SUPPORT</div>
+                    <div className="panel-kicker">
+                      DECISION SUPPORT
+                    </div>
 
                     <h2>
                       <span className="ai-icon">
@@ -656,18 +773,22 @@ function App() {
 
             </div>
 
-            {/* MONITORING ACTIVITY SECTION */}
+            {/* MONITORING ACTIVITY */}
 
             <section className="mission-activity">
 
               <div className="activity-heading">
 
                 <div>
-                  <div className="panel-kicker">MISSION OPERATIONS</div>
+                  <div className="panel-kicker">
+                    MISSION OPERATIONS
+                  </div>
                   <h2>Monitoring activity</h2>
                 </div>
 
-                <span className="activity-tag">DEMO TELEMETRY</span>
+                <span className="activity-tag">
+                  DEMO TELEMETRY
+                </span>
 
               </div>
 
@@ -707,7 +828,9 @@ function App() {
                     <small>Review conjunction alerts</small>
                   </div>
 
-                  <span className="activity-status warning">REVIEW</span>
+                  <span className="activity-status warning">
+                    REVIEW
+                  </span>
 
                 </div>
 
@@ -740,8 +863,6 @@ function App() {
 
             </section>
 
-            {/* BOTTOM STATUS */}
-
             <div className="bottom-status">
 
               <div>
@@ -763,9 +884,13 @@ function App() {
               <OrbitScene />
 
               <section className="panel detail-page">
+
                 <div className="panel-head">
+
                   <div>
-                    <div className="panel-kicker">OBJECT CATALOGUE</div>
+                    <div className="panel-kicker">
+                      OBJECT CATALOGUE
+                    </div>
                     <h2>Tracked orbital objects</h2>
                   </div>
 
@@ -778,11 +903,14 @@ function App() {
                     <option>Satellite</option>
                     <option>Debris</option>
                   </select>
+
                 </div>
 
                 <div className="object-grid">
+
                   {filtered.map(o => (
                     <div className="object-card" key={o.id}>
+
                       <div className="object-card-icon">
                         <Satellite size={20} />
                       </div>
@@ -797,13 +925,27 @@ function App() {
                       </span>
 
                       <div className="object-stats">
-                        <span>Altitude <b>{o.altitude} km</b></span>
-                        <span>Inclination <b>{o.inclination}°</b></span>
-                        <span>Velocity <b>{o.speed} km/s</b></span>
+                        <span>
+                          Altitude
+                          <b>{o.altitude} km</b>
+                        </span>
+
+                        <span>
+                          Inclination
+                          <b>{o.inclination}°</b>
+                        </span>
+
+                        <span>
+                          Velocity
+                          <b>{o.speed} km/s</b>
+                        </span>
                       </div>
+
                     </div>
                   ))}
+
                 </div>
+
               </section>
             </>
           )}
@@ -816,11 +958,15 @@ function App() {
               <div className="panel-head">
 
                 <div>
-                  <div className="panel-kicker">THREAT ASSESSMENT</div>
+                  <div className="panel-kicker">
+                    THREAT ASSESSMENT
+                  </div>
                   <h2>Conjunction event queue</h2>
                 </div>
 
-                <span className="beta-tag">SIMULATED DATA</span>
+                <span className="beta-tag">
+                  SIMULATED DATA
+                </span>
 
               </div>
 
@@ -835,9 +981,11 @@ function App() {
 
                     <div className="alert-info">
                       <b>{a.object}</b>
+
                       <span>
                         {a.id} · Time to closest approach: {a.window}
                       </span>
+
                       <small>
                         Estimated miss distance: {a.approach}
                       </small>
@@ -903,8 +1051,11 @@ function App() {
 
                     <div>
                       <small>
-                        {m.role === 'assistant' ? 'ORBITGUARD AI' : 'YOU'}
+                        {m.role === 'assistant'
+                          ? 'ORBITGUARD AI'
+                          : 'YOU'}
                       </small>
+
                       <p>{m.text}</p>
                     </div>
 
@@ -958,22 +1109,27 @@ function App() {
               </div>
 
               <div className="sensor-summary">
+
                 <div>
                   <span>NODES ONLINE</span>
                   <b>{onlineCount}/{sensors.length}</b>
                 </div>
+
                 <div>
                   <span>AVG SIGNAL</span>
                   <b>{avgSignal}%</b>
                 </div>
+
                 <div>
                   <span>AVG LATENCY</span>
                   <b>{avgLatency} ms</b>
                 </div>
+
                 <div>
                   <span>COVERAGE</span>
                   <b>Global LEO</b>
                 </div>
+
               </div>
 
               <div className="sensor-grid">
@@ -986,6 +1142,7 @@ function App() {
 
                       <div className="sensor-card-head">
                         <Radio size={19} />
+
                         <span className={`sensor-state ${st}`}>
                           ● {st.toUpperCase()}
                         </span>
@@ -998,7 +1155,10 @@ function App() {
                       </small>
 
                       <div className="sensor-bar">
-                        <i className={st} style={{ width: `${s.signal}%` }} />
+                        <i
+                          className={st}
+                          style={{ width: `${s.signal}%` }}
+                        />
                       </div>
 
                       <div className="sensor-foot">
@@ -1007,18 +1167,22 @@ function App() {
                       </div>
 
                       <div className="sensor-metrics">
+
                         <div>
                           <span>LATENCY</span>
                           <b>{s.latency} ms</b>
                         </div>
+
                         <div>
                           <span>OBJECTS TRACKED</span>
                           <b>{s.tracked.toLocaleString()}</b>
                         </div>
+
                         <div>
                           <span>LAST SYNC</span>
                           <b>just now</b>
                         </div>
+
                       </div>
 
                     </div>
