@@ -711,3 +711,14 @@ html {
     font-size: 8px;
   }
 }
+
+.orbit-canvas-compact {
+  height: 285px;
+  min-height: 285px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #1e3550;
+  border-radius: 7px;
+}
+.orbit-canvas-compact .orbit-object-panel { width: 170px; padding: 10px; top: 10px; right: 10px; }
+@media (max-width: 760px) { .orbit-canvas-compact { height: 260px; min-height: 260px; } }

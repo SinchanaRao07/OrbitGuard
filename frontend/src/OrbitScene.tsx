@@ -1,4 +1,3 @@
-
 import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import {
@@ -503,8 +502,10 @@ function MovingObject({
 
 function Scene({
   onSelect,
+  compact = false,
 }: {
   onSelect: (item: SpaceObject) => void;
+  compact?: boolean;
 }) {
   return (
     <>
@@ -549,7 +550,7 @@ function Scene({
 
       <OrbitControls
         enablePan
-        enableZoom
+        enableZoom={!compact}
         enableRotate
         minDistance={2.5}
         maxDistance={9}
@@ -564,38 +565,40 @@ function Scene({
 // ORBITGUARD ORBITAL MAP
 // ==================================================
 
-export default function OrbitScene() {
+export default function OrbitScene({ compact = false }: { compact?: boolean }) {
   const [selected, setSelected] =
     useState<SpaceObject | null>(null);
 
   return (
     <div className="orbit-scene-wrapper">
-      <div className="orbit-scene-header">
-        <div>
-          <div className="panel-kicker">
-            3D SPACE ENVIRONMENT
+      {!compact && (
+        <div className="orbit-scene-header">
+          <div>
+            <div className="panel-kicker">
+              3D SPACE ENVIRONMENT
+            </div>
+
+            <h2>Earth Orbit Monitor</h2>
+
+            <p>
+              Explore simulated satellites and orbital debris in three dimensions.
+            </p>
           </div>
 
-          <h2>Earth Orbit Monitor</h2>
-
-          <p>
-            Explore simulated satellites and orbital debris in three dimensions.
-          </p>
+          <span className="orbit-live">
+            <i />
+            SIMULATION ACTIVE
+          </span>
         </div>
+      )}
 
-        <span className="orbit-live">
-          <i />
-          SIMULATION ACTIVE
-        </span>
-      </div>
-
-      <div className="orbit-canvas">
+      <div className={compact ? 'orbit-canvas orbit-canvas-compact' : 'orbit-canvas'}>
         <Canvas
           camera={{ position: [0, 3.4, 6.5], fov: 45 }}
           dpr={[1, 2]}
           gl={{ antialias: true }}
         >
-          <Scene onSelect={setSelected} />
+          <Scene onSelect={setSelected} compact={compact} />
         </Canvas>
 
         {selected && (
@@ -643,29 +646,33 @@ export default function OrbitScene() {
         </div>
       </div>
 
-      <div className="orbit-legend">
-        <span>
-          <i className="satellite-dot" /> Satellites
-        </span>
+      {!compact && (
+        <>
+          <div className="orbit-legend">
+            <span>
+              <i className="satellite-dot" /> Satellites
+            </span>
 
-        <span>
-          <i className="debris-dot" /> Orbital debris
-        </span>
+            <span>
+              <i className="debris-dot" /> Orbital debris
+            </span>
 
-        <span>
-          <i className="earth-dot" /> Earth
-        </span>
-      </div>
+            <span>
+              <i className="earth-dot" /> Earth
+            </span>
+          </div>
 
-      <p className="orbit-instructions">
-        Drag to rotate · Scroll to zoom · Click an object for details
-      </p>
+          <p className="orbit-instructions">
+            Drag to rotate · Scroll to zoom · Click an object for details
+          </p>
 
-      <div className="orbit-disclaimer">
-        <strong>SIMULATION DATA:</strong> Object positions and
-        movement are illustrative, not live satellite tracking
-        or real orbital predictions.
-      </div>
+          <div className="orbit-disclaimer">
+            <strong>SIMULATION DATA:</strong> Object positions and
+            movement are illustrative, not live satellite tracking
+            or real orbital predictions.
+          </div>
+        </>
+      )}
     </div>
   );
 }

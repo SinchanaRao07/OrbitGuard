@@ -378,54 +378,7 @@ function App() {
                 </div>
 
                 <div className="orbit-visual">
-
-                  <div className="orbit-grid" />
-
-                  <div className="orbit-ring ring-one" />
-                  <div className="orbit-ring ring-two" />
-                  <div className="orbit-ring ring-three" />
-
-                  <div className="earth">
-                    <div className="earth-glow" />
-                    <div className="earth-land land-one" />
-                    <div className="earth-land land-two" />
-                    <div className="earth-land land-three" />
-                  </div>
-
-                  <div className="orbit-path path-one" />
-                  <div className="orbit-path path-two" />
-
-                  <span className="object-dot dot-one" />
-                  <span className="object-dot dot-two danger" />
-                  <span className="object-dot dot-three" />
-                  <span className="object-dot dot-four danger" />
-                  <span className="object-dot dot-five" />
-
-                  <div className="orbit-label label-one">SAT-204</div>
-                  <div className="orbit-label label-two">DEB-8821</div>
-
-                  <div className="map-center-label">
-                    <Crosshair size={13} />
-                    EARTH / LEO
-                  </div>
-
-                  <div className="map-legend">
-                    <span><i className="legend-sat" /> Satellite</span>
-                    <span><i className="legend-debris" /> Debris</span>
-                    <span><i className="legend-risk" /> High risk</span>
-                  </div>
-
-                </div>
-
-                <div className="orbit-footer">
-                  <span>
-                    <span className="pulse" />
-                    SIMULATION ACTIVE
-                  </span>
-
-                  <button onClick={() => setPage('Orbital Map')}>
-                    Explore orbital map <span>↗</span>
-                  </button>
+                  <OrbitScene compact />
                 </div>
 
               </section>
