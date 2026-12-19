@@ -365,3 +365,214 @@ html {
     font-size: 26px;
   }
 }
+
+
+/* MISSION OVERVIEW REDESIGN */
+
+.mission-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 23px 25px;
+  margin-bottom: 17px;
+  border: 1px solid #294b6c;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 85% 50%, #17436b66, transparent 48%),
+    linear-gradient(115deg, #12263c, #101b2b);
+}
+
+.mission-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #7dc4ff;
+  font: 9px 'DM Mono';
+  letter-spacing: 1px;
+}
+
+.mission-banner h2 {
+  font: 600 19px 'Space Grotesk';
+  color: #edf5ff;
+  margin: 12px 0 6px;
+}
+
+.mission-banner p {
+  font-size: 11px;
+  color: #91a4ba;
+  margin: 0;
+}
+
+.mission-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border: 1px solid #32644f;
+  border-radius: 8px;
+  background: #102a22;
+  color: #68dca9;
+  flex-shrink: 0;
+}
+
+.mission-state strong,
+.mission-state span {
+  display: block;
+}
+
+.mission-state strong {
+  font: 10px 'DM Mono';
+}
+
+.mission-state span {
+  font-size: 9px;
+  color: #8da99c;
+  margin-top: 4px;
+}
+
+.mission-activity {
+  margin-top: 15px;
+  padding: 19px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #111c2c, #0e1725);
+}
+
+.activity-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.activity-heading h2 {
+  font: 600 15px 'Space Grotesk';
+  margin: 5px 0 0;
+}
+
+.activity-tag {
+  color: #9dacf0;
+  background: #252443;
+  border: 1px solid #3b3962;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: 8px 'DM Mono';
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.activity-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 14px;
+  background: #121f30;
+  border: 1px solid #26394e;
+  border-radius: 8px;
+  transition: border-color .2s, transform .2s;
+}
+
+.activity-card:hover {
+  border-color: #4779a5;
+  transform: translateY(-2px);
+}
+
+.activity-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.activity-icon.blue {
+  color: #77bdff;
+  background: #172f4a;
+}
+
+.activity-icon.orange {
+  color: #ffb276;
+  background: #39291f;
+}
+
+.activity-icon.green {
+  color: #69d8a8;
+  background: #15372d;
+}
+
+.activity-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-copy span,
+.activity-copy strong,
+.activity-copy small {
+  display: block;
+}
+
+.activity-copy span {
+  color: #8496ad;
+  font: 8px 'DM Mono';
+  letter-spacing: .5px;
+}
+
+.activity-copy strong {
+  color: #e2ebf7;
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+.activity-copy small {
+  color: #8292a8;
+  font-size: 9px;
+  margin-top: 4px;
+}
+
+.activity-status {
+  color: #69d8a8;
+  font: 8px 'DM Mono';
+  flex-shrink: 0;
+}
+
+.activity-status.warning {
+  color: #ffb276;
+}
+
+@media (max-width: 1100px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .mission-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 18px;
+  }
+
+  .mission-banner h2 {
+    font-size: 16px;
+  }
+
+  .mission-state {
+    width: 100%;
+  }
+
+  .activity-card {
+    padding: 12px;
+  }
+
+  .mission-activity {
+    padding: 14px;
+  }
+}
