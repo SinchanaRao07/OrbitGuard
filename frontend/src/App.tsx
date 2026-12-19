@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 
 import { alerts, objects } from './data';
+import OrbitScene from './OrbitScene';
 
 type Page =
   | 'Overview'
@@ -712,65 +713,56 @@ function App() {
 
           </>}
 
-          {/* ORBITAL MAP */}
+          {/* 3D ORBITAL MAP */}
 
           {page === 'Orbital Map' && (
-            <section className="panel detail-page">
+            <>
+              <OrbitScene />
 
-              <div className="panel-head">
+              <section className="panel detail-page">
+                <div className="panel-head">
+                  <div>
+                    <div className="panel-kicker">OBJECT CATALOGUE</div>
+                    <h2>Tracked orbital objects</h2>
+                  </div>
 
-                <div>
-                  <div className="panel-kicker">OBJECT CATALOGUE</div>
-                  <h2>Orbital object explorer</h2>
+                  <select
+                    className="filter-select"
+                    value={filter}
+                    onChange={e => setFilter(e.target.value)}
+                  >
+                    <option>All objects</option>
+                    <option>Satellite</option>
+                    <option>Debris</option>
+                  </select>
                 </div>
 
-                <select
-                  className="filter-select"
-                  value={filter}
-                  onChange={e => setFilter(e.target.value)}
-                >
-                  <option>All objects</option>
-                  <option>Satellite</option>
-                  <option>Debris</option>
-                </select>
+                <div className="object-grid">
+                  {filtered.map(o => (
+                    <div className="object-card" key={o.id}>
+                      <div className="object-card-icon">
+                        <Satellite size={20} />
+                      </div>
 
-              </div>
+                      <div>
+                        <b>{o.name}</b>
+                        <small>{o.id} · {o.kind}</small>
+                      </div>
 
-              <p className="muted">
-                This first milestone uses a stylized 2D orbital schematic.
-                Set 2 replaces it with an interactive 3D scene.
-              </p>
+                      <span className={`risk-text ${o.risk.toLowerCase()}`}>
+                        {o.risk}
+                      </span>
 
-              <div className="object-grid">
-
-                {filtered.map(o => (
-                  <div className="object-card" key={o.id}>
-
-                    <div className="object-card-icon">
-                      <Satellite size={20} />
+                      <div className="object-stats">
+                        <span>Altitude <b>{o.altitude} km</b></span>
+                        <span>Inclination <b>{o.inclination}°</b></span>
+                        <span>Velocity <b>{o.speed} km/s</b></span>
+                      </div>
                     </div>
-
-                    <div>
-                      <b>{o.name}</b>
-                      <small>{o.id} · {o.kind}</small>
-                    </div>
-
-                    <span className={`risk-text ${o.risk.toLowerCase()}`}>
-                      {o.risk}
-                    </span>
-
-                    <div className="object-stats">
-                      <span>Altitude <b>{o.altitude} km</b></span>
-                      <span>Inclination <b>{o.inclination}°</b></span>
-                      <span>Velocity <b>{o.speed} km/s</b></span>
-                    </div>
-
-                  </div>
-                ))}
-
-              </div>
-
-            </section>
+                  ))}
+                </div>
+              </section>
+            </>
           )}
 
           {/* CONJUNCTION ALERTS */}

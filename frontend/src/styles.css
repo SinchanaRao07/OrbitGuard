@@ -367,53 +367,79 @@ html {
 }
 
 
-/* MISSION OVERVIEW REDESIGN */
+/* =====================================================
+   ORBITGUARD — MISSION OVERVIEW REDESIGN
+   ===================================================== */
 
 .mission-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 23px 25px;
-  margin-bottom: 17px;
-  border: 1px solid #294b6c;
-  border-radius: 10px;
+  gap: 24px;
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 16px;
+  padding: 22px 24px;
+  border: 1px solid rgba(84, 226, 237, 0.25);
+  border-radius: 14px;
   background:
-    radial-gradient(ellipse at 85% 50%, #17436b66, transparent 48%),
-    linear-gradient(115deg, #12263c, #101b2b);
+    radial-gradient(ellipse at 85% 50%, rgba(38, 129, 174, 0.22), transparent 42%),
+    linear-gradient(115deg, rgba(18, 48, 72, 0.98), rgba(15, 29, 49, 0.98));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+}
+
+.mission-banner::after {
+  content: '';
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  right: 15%;
+  top: -145px;
+  border: 1px solid rgba(84, 226, 237, 0.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgba(84, 226, 237, 0.025), 0 0 0 48px rgba(84, 226, 237, 0.02);
+  pointer-events: none;
+}
+
+.mission-banner-main,
+.mission-state {
+  position: relative;
+  z-index: 1;
 }
 
 .mission-label {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #7dc4ff;
-  font: 9px 'DM Mono';
-  letter-spacing: 1px;
+  color: var(--cyan);
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: 1.15px;
 }
 
 .mission-banner h2 {
-  font: 600 19px 'Space Grotesk';
-  color: #edf5ff;
   margin: 12px 0 6px;
+  color: #f1f8ff;
+  font: 600 19px 'Space Grotesk', sans-serif;
+  letter-spacing: -0.35px;
 }
 
 .mission-banner p {
-  font-size: 11px;
-  color: #91a4ba;
   margin: 0;
+  color: #9bb0c8;
+  font-size: 11px;
+  line-height: 1.65;
 }
 
 .mission-state {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 15px;
-  border: 1px solid #32644f;
-  border-radius: 8px;
-  background: #102a22;
-  color: #68dca9;
   flex-shrink: 0;
+  padding: 13px 16px;
+  border: 1px solid rgba(94, 224, 174, 0.25);
+  border-radius: 10px;
+  background: rgba(16, 57, 47, 0.55);
+  color: var(--green);
 }
 
 .mission-state strong,
@@ -422,137 +448,210 @@ html {
 }
 
 .mission-state strong {
-  font: 10px 'DM Mono';
+  font: 10px 'DM Mono', monospace;
+  letter-spacing: 0.8px;
 }
 
 .mission-state span {
+  margin-top: 5px;
+  color: #91b6aa;
   font-size: 9px;
-  color: #8da99c;
-  margin-top: 4px;
 }
 
-.mission-activity {
-  margin-top: 15px;
-  padding: 19px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: linear-gradient(145deg, #111c2c, #0e1725);
+/* =====================================================
+   ORBITGUARD — INTERACTIVE 3D ORBITAL MAP
+   Used by OrbitScene.tsx
+   ===================================================== */
+
+.orbit-scene-wrapper {
+  position: relative;
+  min-width: 0;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(84, 226, 237, 0.2);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(25, 73, 111, 0.3), transparent 55%),
+    linear-gradient(145deg, #0c1b2d, #071321 78%);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.2);
 }
 
-.activity-heading {
+.orbit-scene-header {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 17px;
+  gap: 14px;
+  padding: 17px 19px;
+  border-bottom: 1px solid rgba(101, 183, 255, 0.13);
+  background: rgba(9, 21, 36, 0.78);
 }
 
-.activity-heading h2 {
-  font: 600 15px 'Space Grotesk';
+.orbit-scene-header h2 {
   margin: 5px 0 0;
+  color: #edf6ff;
+  font: 600 16px 'Space Grotesk', sans-serif;
 }
 
-.activity-tag {
-  color: #9dacf0;
-  background: #252443;
-  border: 1px solid #3b3962;
-  border-radius: 4px;
-  padding: 6px 8px;
-  font: 8px 'DM Mono';
+.orbit-scene-header p {
+  margin: 5px 0 0;
+  color: #879db7;
+  font-size: 10px;
 }
 
-.activity-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.activity-card {
-  display: flex;
+.orbit-live {
+  display: inline-flex;
   align-items: center;
-  gap: 11px;
-  min-width: 0;
-  padding: 14px;
-  background: #121f30;
-  border: 1px solid #26394e;
-  border-radius: 8px;
-  transition: border-color .2s, transform .2s;
-}
-
-.activity-card:hover {
-  border-color: #4779a5;
-  transform: translateY(-2px);
-}
-
-.activity-icon {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
+  gap: 7px;
   flex-shrink: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(94, 224, 174, 0.25);
+  border-radius: 20px;
+  background: rgba(19, 67, 52, 0.35);
+  color: #83e6b9;
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: 0.5px;
 }
 
-.activity-icon.blue {
-  color: #77bdff;
-  background: #172f4a;
+.orbit-canvas {
+  position: relative;
+  width: 100%;
+  height: 480px;
+  min-height: 320px;
+  background: radial-gradient(ellipse at center, rgba(21, 58, 91, 0.12), transparent 70%);
 }
 
-.activity-icon.orange {
-  color: #ffb276;
-  background: #39291f;
-}
-
-.activity-icon.green {
-  color: #69d8a8;
-  background: #15372d;
-}
-
-.activity-copy {
-  flex: 1;
-  min-width: 0;
-}
-
-.activity-copy span,
-.activity-copy strong,
-.activity-copy small {
+.orbit-canvas canvas {
   display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
 }
 
-.activity-copy span {
-  color: #8496ad;
-  font: 8px 'DM Mono';
-  letter-spacing: .5px;
+.orbit-hover-label {
+  padding: 5px 8px;
+  border: 1px solid rgba(101, 183, 255, 0.35);
+  border-radius: 5px;
+  background: rgba(7, 17, 30, 0.9);
+  color: #dff2ff;
+  font: 9px 'DM Mono', monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
 }
 
-.activity-copy strong {
-  color: #e2ebf7;
-  font-size: 11px;
-  margin-top: 6px;
+.orbit-object-panel {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  right: 16px;
+  width: min(220px, calc(100% - 32px));
+  padding: 13px;
+  border: 1px solid rgba(101, 183, 255, 0.22);
+  border-radius: 9px;
+  background: rgba(8, 19, 33, 0.88);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
 }
 
-.activity-copy small {
-  color: #8292a8;
+.orbit-object-panel h3 {
+  margin: 0 0 8px;
+  color: #eaf5ff;
+  font: 600 12px 'Space Grotesk', sans-serif;
+}
+
+.orbit-object-panel p {
+  margin: 5px 0;
+  color: #8fa4bd;
   font-size: 9px;
-  margin-top: 4px;
+  line-height: 1.5;
 }
 
-.activity-status {
-  color: #69d8a8;
-  font: 8px 'DM Mono';
-  flex-shrink: 0;
+.orbit-object-type {
+  display: inline-block;
+  margin-bottom: 7px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(42, 107, 151, 0.25);
+  color: #8ed5ff;
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
-.activity-status.warning {
-  color: #ffb276;
+.orbit-view-label {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  top: 15px;
+  color: rgba(151, 183, 214, 0.72);
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  pointer-events: none;
 }
 
-@media (max-width: 1100px) {
-  .activity-grid {
-    grid-template-columns: 1fr;
-  }
+.orbit-legend {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  bottom: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 10px;
+  border: 1px solid rgba(101, 183, 255, 0.14);
+  border-radius: 7px;
+  background: rgba(7, 17, 30, 0.78);
+  color: #a8bad0;
+  font-size: 9px;
+  pointer-events: none;
 }
 
+.orbit-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.orbit-legend i {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 8px currentColor;
+}
+
+.orbit-legend i.debris { background: var(--orange); }
+.orbit-legend i.risk { background: #ff786f; }
+
+.orbit-instructions {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: 15px;
+  color: #8299b2;
+  font: 8px 'DM Mono', monospace;
+  text-align: right;
+  pointer-events: none;
+}
+
+.orbit-disclaimer {
+  padding: 10px 16px;
+  border-top: 1px solid rgba(101, 183, 255, 0.12);
+  background: rgba(7, 17, 29, 0.65);
+  color: #778da6;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* GENERAL DETAIL-PAGE SPACING */
+.detail-page {
+  margin-top: 0;
+}
+
+/* RESPONSIVE: MISSION BANNER + 3D MAP */
 @media (max-width: 760px) {
   .mission-banner {
     align-items: flex-start;
@@ -562,17 +661,53 @@ html {
 
   .mission-banner h2 {
     font-size: 16px;
+    line-height: 1.4;
   }
 
   .mission-state {
     width: 100%;
   }
 
-  .activity-card {
-    padding: 12px;
+  .orbit-scene-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px;
   }
 
-  .mission-activity {
-    padding: 14px;
+  .orbit-canvas {
+    height: 390px;
+    min-height: 300px;
+  }
+
+  .orbit-object-panel {
+    top: 10px;
+    right: 10px;
+    width: 175px;
+    padding: 10px;
+  }
+
+  .orbit-legend {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    gap: 7px 10px;
+  }
+
+  .orbit-instructions {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .orbit-canvas {
+    height: 330px;
+  }
+
+  .orbit-object-panel {
+    width: 150px;
+  }
+
+  .orbit-legend {
+    font-size: 8px;
   }
 }
