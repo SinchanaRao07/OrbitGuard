@@ -722,3 +722,93 @@ html {
 }
 .orbit-canvas-compact .orbit-object-panel { width: 170px; padding: 10px; top: 10px; right: 10px; }
 @media (max-width: 760px) { .orbit-canvas-compact { height: 260px; min-height: 260px; } }
+
+/* Monitoring activity section */
+.mission-activity {
+  margin-top: 14px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #111c2c, #0e1725);
+}
+.activity-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.activity-heading h2 {
+  font: 600 15px 'Space Grotesk', sans-serif;
+  margin: 5px 0 0;
+  letter-spacing: -0.2px;
+}
+.activity-tag {
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: 0.5px;
+  color: #b4a1ff;
+  background: #282444;
+  border: 1px solid #403969;
+  padding: 5px 7px;
+  border-radius: 4px;
+}
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.activity-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #25354a;
+  background: #111e2e;
+  border-radius: 7px;
+}
+.activity-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.activity-icon.blue   { background: #142e4b; color: #69b4ff; }
+.activity-icon.orange { background: #39291f; color: #ffad65; }
+.activity-icon.green  { background: #14372d; color: #65d7a5; }
+.activity-copy { flex: 1; min-width: 0; }
+.activity-copy span,
+.activity-copy strong,
+.activity-copy small { display: block; }
+.activity-copy span {
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: 0.7px;
+  color: #73849c;
+}
+.activity-copy strong {
+  font: 600 13px 'Space Grotesk', sans-serif;
+  margin: 6px 0 4px;
+  color: #e7edf8;
+}
+.activity-copy small { font-size: 10px; color: #8292a8; }
+.activity-status {
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: 0.5px;
+  color: #69d7a5;
+  background: #14372d;
+  border: 1px solid #285342;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+.activity-status.warning {
+  color: #ffb273;
+  background: #39291f;
+  border-color: #6b4a33;
+}
+.activity-card.clickable { cursor: pointer; transition: border-color 0.2s; }
+.activity-card.clickable:hover { border-color: #3d6a9e; }
+
+@media (max-width: 1100px) {
+  .activity-grid { grid-template-columns: 1fr; }
+}
