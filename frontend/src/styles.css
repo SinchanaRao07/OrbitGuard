@@ -1260,3 +1260,97 @@ html {
 .profile .avatar {
   flex-shrink: 0;
 }
+
+
+/* FIREBASE MISSION CONFIGURATIONS */
+
+.mission-form {
+  max-width: 650px;
+  padding: 22px;
+  margin: 24px 0;
+  border: 1px solid rgba(120, 160, 210, 0.18);
+  border-radius: 12px;
+  background: rgba(15, 27, 46, 0.65);
+}
+
+.mission-form h3,
+.mission-saved-section h3 {
+  margin: 0 0 18px;
+}
+
+.mission-form label {
+  display: block;
+  margin: 14px 0 7px;
+  color: #a9bdd7;
+  font-size: 12px;
+}
+
+.mission-form input,
+.mission-form select {
+  width: 100%;
+  padding: 12px;
+  color: #e6f0ff;
+  background: #101d30;
+  border: 1px solid #30435d;
+  border-radius: 7px;
+  outline: none;
+}
+
+.mission-form input:focus,
+.mission-form select:focus {
+  border-color: #4b9aff;
+}
+
+.mission-form-actions,
+.mission-card-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.mission-saved-section {
+  margin-top: 30px;
+}
+
+.mission-saved-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  margin: 12px 0;
+  background: rgba(15, 27, 46, 0.65);
+  border: 1px solid rgba(120, 160, 210, 0.18);
+  border-radius: 10px;
+}
+
+.mission-saved-card h3 {
+  margin: 0 0 8px;
+}
+
+.mission-saved-card p {
+  margin: 5px 0;
+  color: #9eb1cb;
+  font-size: 13px;
+}
+
+.mission-card-actions {
+  margin-top: 0;
+}
+
+.mission-error {
+  color: #ff857c;
+  font-size: 13px;
+}
+
+.mission-empty {
+  color: #9eb1cb;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .mission-saved-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -9,11 +9,14 @@ import {
   ChevronDown,
   CircleHelp,
   Command,
+  Database,
   Gauge,
   Globe2,
   LogOut,
   Menu,
   MessageSquare,
+  Pencil,
+  Plus,
   Radio,
   Radar,
   Satellite,
@@ -22,6 +25,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   Wifi,
   X
 } from 'lucide-react';
@@ -31,19 +35,29 @@ import OrbitScene from './OrbitScene';
 import AuthPage from './pages/AuthPage';
 import { useAuth } from './context/AuthContext';
 
+import {
+  createMission,
+  getMissions,
+  updateMission,
+  deleteMission,
+  type MissionConfig
+} from './services/databaseService';
+
 type Page =
   | 'Overview'
   | 'Orbital Map'
   | 'Conjunction Alerts'
   | 'AI Assistant'
-  | 'Sensor Network';
+  | 'Sensor Network'
+  | 'Mission Configurations';
 
 const nav: { label: Page; icon: typeof Globe2 }[] = [
   { label: 'Overview', icon: Gauge },
   { label: 'Orbital Map', icon: Globe2 },
   { label: 'Conjunction Alerts', icon: AlertTriangle },
   { label: 'AI Assistant', icon: Bot },
-  { label: 'Sensor Network', icon: Radar }
+  { label: 'Sensor Network', icon: Radar },
+  { label: 'Mission Configurations', icon: Database }
 ];
 
 const subtitles: Record<Page, string> = {
@@ -56,7 +70,9 @@ const subtitles: Record<Page, string> = {
   'AI Assistant':
     'Ask the decision-support assistant about alerts and response options.',
   'Sensor Network':
-    'Track the health, latency and coverage of the simulated sensor nodes.'
+    'Track the health, latency and coverage of the simulated sensor nodes.',
+  'Mission Configurations':
+    'Create, manage and securely store your mission configurations.'
 };
 
 type Sensor = {
@@ -115,6 +131,22 @@ function App() {
   const [question, setQuestion] = useState('');
   const [sensors, setSensors] = useState<Sensor[]>(sensorSeed);
 
+  // Firebase mission states
+  const [missions, setMissions] = useState<MissionConfig[]>([]);
+  const [missionsLoading, setMissionsLoading] = useState(false);
+  const [missionError, setMissionError] = useState('');
+  const [savingMission, setSavingMission] = useState(false);
+
+  const [editingMissionId, setEditingMissionId] =
+    useState<string | null>(null);
+
+  const [missionForm, setMissionForm] = useState({
+    name: '',
+    satellite: '',
+    orbit: 'LEO',
+    riskLevel: 'Low'
+  });
+
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -130,6 +162,7 @@ function App() {
     [filter]
   );
 
+  // Simulated sensor updates
   useEffect(() => {
     const t = setInterval(() => {
       setSensors(list =>
@@ -150,6 +183,44 @@ function App() {
     return () => clearInterval(t);
   }, []);
 
+  // READ: Load missions belonging to the logged-in user
+  useEffect(() => {
+    if (!user) return;
+
+    let active = true;
+
+    const loadMissions = async () => {
+      setMissionsLoading(true);
+      setMissionError('');
+
+      try {
+        const data = await getMissions(user.uid);
+
+        if (active) {
+          setMissions(data);
+        }
+      } catch (error) {
+        console.error('Could not load missions:', error);
+
+        if (active) {
+          setMissionError(
+            'Unable to load missions. Please try again.'
+          );
+        }
+      } finally {
+        if (active) {
+          setMissionsLoading(false);
+        }
+      }
+    };
+
+    loadMissions();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   const onlineCount = sensors.filter(
     s => sensorState(s.signal) === 'online'
   ).length;
@@ -162,6 +233,7 @@ function App() {
     sensors.reduce((a, s) => a + s.latency, 0) / sensors.length
   );
 
+  // Demo AI assistant response
   const send = () => {
     if (!question.trim()) return;
 
@@ -179,6 +251,7 @@ function App() {
     setQuestion('');
   };
 
+  // Authentication logout
   const handleLogout = async () => {
     try {
       await logout();
@@ -188,7 +261,129 @@ function App() {
     }
   };
 
-  // Wait until Firebase finishes checking the login session.
+  // CREATE and UPDATE mission
+  const handleSaveMission = async () => {
+    if (!user) return;
+
+    if (
+      !missionForm.name.trim() ||
+      !missionForm.satellite.trim()
+    ) {
+      setMissionError(
+        'Please enter a mission name and satellite name.'
+      );
+      return;
+    }
+
+    setSavingMission(true);
+    setMissionError('');
+
+    try {
+      if (editingMissionId) {
+        await updateMission(
+          user.uid,
+          editingMissionId,
+          missionForm
+        );
+
+        setMissions(current =>
+          current.map(mission =>
+            mission.id === editingMissionId
+              ? { ...mission, ...missionForm }
+              : mission
+          )
+        );
+      } else {
+        const id = await createMission(
+          user.uid,
+          missionForm
+        );
+
+        if (id) {
+          setMissions(current => [
+            ...current,
+            {
+              id,
+              ...missionForm,
+              createdAt: Date.now()
+            }
+          ]);
+        } else {
+          throw new Error('Could not create mission ID.');
+        }
+      }
+
+      setMissionForm({
+        name: '',
+        satellite: '',
+        orbit: 'LEO',
+        riskLevel: 'Low'
+      });
+
+      setEditingMissionId(null);
+    } catch (error) {
+      console.error('Could not save mission:', error);
+
+      setMissionError(
+        'Unable to save mission. Please try again.'
+      );
+    } finally {
+      setSavingMission(false);
+    }
+  };
+
+  // EDIT mission
+  const handleEditMission = (mission: MissionConfig) => {
+    if (!mission.id) return;
+
+    setMissionForm({
+      name: mission.name,
+      satellite: mission.satellite,
+      orbit: mission.orbit,
+      riskLevel: mission.riskLevel
+    });
+
+    setEditingMissionId(mission.id);
+    setMissionError('');
+  };
+
+  // DELETE mission
+  const handleDeleteMission = async (missionId: string) => {
+    if (!user) return;
+
+    if (!window.confirm('Delete this mission configuration?')) {
+      return;
+    }
+
+    setMissionError('');
+
+    try {
+      await deleteMission(user.uid, missionId);
+
+      setMissions(current =>
+        current.filter(mission => mission.id !== missionId)
+      );
+
+      if (editingMissionId === missionId) {
+        setEditingMissionId(null);
+
+        setMissionForm({
+          name: '',
+          satellite: '',
+          orbit: 'LEO',
+          riskLevel: 'Low'
+        });
+      }
+    } catch (error) {
+      console.error('Could not delete mission:', error);
+
+      setMissionError(
+        'Unable to delete mission. Please try again.'
+      );
+    }
+  };
+
+  // Firebase loading screen
   if (loading) {
     return (
       <div className="auth-loading">
@@ -198,7 +393,7 @@ function App() {
     );
   }
 
-  // Show the authentication page to logged-out users.
+  // Authentication protection
   if (!user) {
     return <AuthPage />;
   }
@@ -1188,6 +1383,206 @@ function App() {
                     </div>
                   );
                 })}
+
+              </div>
+
+            </section>
+          )}
+
+          {/* FIREBASE MISSION CONFIGURATIONS */}
+
+          {page === 'Mission Configurations' && (
+            <section className="panel detail-page">
+
+              <div className="panel-head">
+
+                <div>
+                  <div className="panel-kicker">
+                    FIREBASE REALTIME DATABASE
+                  </div>
+                  <h2>Mission configurations</h2>
+                </div>
+
+                <span className="beta-tag">
+                  USER-SPECIFIC STORAGE
+                </span>
+
+              </div>
+
+              {/* MISSION FORM */}
+
+              <div className="mission-form">
+
+                <h3>
+                  {editingMissionId
+                    ? 'Edit mission'
+                    : 'Create mission'}
+                </h3>
+
+                <label>Mission name</label>
+
+                <input
+                  value={missionForm.name}
+                  placeholder="e.g. LEO Collision Monitoring"
+                  onChange={e =>
+                    setMissionForm({
+                      ...missionForm,
+                      name: e.target.value
+                    })
+                  }
+                />
+
+                <label>Satellite name</label>
+
+                <input
+                  value={missionForm.satellite}
+                  placeholder="e.g. ORBITGUARD-01"
+                  onChange={e =>
+                    setMissionForm({
+                      ...missionForm,
+                      satellite: e.target.value
+                    })
+                  }
+                />
+
+                <label>Orbit type</label>
+
+                <select
+                  value={missionForm.orbit}
+                  onChange={e =>
+                    setMissionForm({
+                      ...missionForm,
+                      orbit: e.target.value
+                    })
+                  }
+                >
+                  <option value="LEO">LEO</option>
+                  <option value="MEO">MEO</option>
+                  <option value="GEO">GEO</option>
+                  <option value="HEO">HEO</option>
+                </select>
+
+                <label>Risk level</label>
+
+                <select
+                  value={missionForm.riskLevel}
+                  onChange={e =>
+                    setMissionForm({
+                      ...missionForm,
+                      riskLevel: e.target.value
+                    })
+                  }
+                >
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High">High</option>
+                </select>
+
+                {missionError && (
+                  <p className="mission-error">
+                    {missionError}
+                  </p>
+                )}
+
+                <div className="mission-form-actions">
+
+                  <button
+                    className="btn-primary"
+                    onClick={handleSaveMission}
+                    disabled={savingMission}
+                  >
+                    <Plus size={15} />
+
+                    {savingMission
+                      ? 'Saving...'
+                      : editingMissionId
+                        ? 'Update mission'
+                        : 'Save mission'}
+                  </button>
+
+                  {editingMissionId && (
+                    <button
+                      className="btn-secondary"
+                      onClick={() => {
+                        setEditingMissionId(null);
+
+                        setMissionForm({
+                          name: '',
+                          satellite: '',
+                          orbit: 'LEO',
+                          riskLevel: 'Low'
+                        });
+
+                        setMissionError('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+
+                </div>
+
+              </div>
+
+              {/* SAVED MISSIONS */}
+
+              <div className="mission-saved-section">
+
+                <h3>Saved missions</h3>
+
+                {missionsLoading && (
+                  <p>Loading your missions...</p>
+                )}
+
+                {!missionsLoading && missions.length === 0 && (
+                  <p className="mission-empty">
+                    No saved missions yet. Create your first mission above.
+                  </p>
+                )}
+
+                {missions.map(mission => (
+                  <div
+                    className="mission-saved-card"
+                    key={mission.id}
+                  >
+
+                    <div>
+                      <h3>{mission.name}</h3>
+
+                      <p>
+                        Satellite: {mission.satellite}
+                      </p>
+
+                      <p>
+                        Orbit: {mission.orbit} · Risk: {mission.riskLevel}
+                      </p>
+                    </div>
+
+                    <div className="mission-card-actions">
+
+                      <button
+                        className="icon-btn"
+                        title="Edit mission"
+                        onClick={() => handleEditMission(mission)}
+                      >
+                        <Pencil size={16} />
+                      </button>
+
+                      <button
+                        className="icon-btn logout-btn"
+                        title="Delete mission"
+                        onClick={() =>
+                          mission.id &&
+                          handleDeleteMission(mission.id)
+                        }
+                      >
+                        <Trash2 size={16} />
+                      </button>
+
+                    </div>
+
+                  </div>
+                ))}
 
               </div>
 
