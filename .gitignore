@@ -17,3 +17,12 @@ frontend/node_modules/
 
 # Build output
 frontend/dist/
+
+
+
+.env.*
+!.env.example
+!.env.sample
+
+
+

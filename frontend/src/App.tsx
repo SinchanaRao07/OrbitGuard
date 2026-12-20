@@ -21,22 +21,42 @@ import {
   Sparkles,
   Wifi,
   X,
-  LogOut
+  LogOut,
+  Database
 } from 'lucide-react';
+
+
 
 import { alerts, objects } from './data';
 import OrbitScene from './OrbitScene';
 import Login from './Login';
 import { useAuth } from './context/AuthContext';
 
-const API_URL = 'http://127.0.0.1:8000/api/assistant';
+import {
+  createMission,
+  getMissions,
+  updateMission,
+  deleteMission,
+  type MissionConfig
+} from './services/databaseService';
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+).replace(/\/$/, '');
+
+const API_URL = `${API_BASE_URL}/api/assistant`;
+
 
 type Page =
   | 'Overview'
   | 'Orbital Map'
   | 'Conjunction Alerts'
   | 'AI Assistant'
-  | 'Sensor Network';
+  | 'Sensor Network'
+  | 'Mission Configurations';
+
+
+
 
 type Message = {
   role: 'user' | 'assistant';
@@ -75,7 +95,8 @@ const nav: { label: Page; icon: typeof Globe2 }[] = [
   { label: 'Orbital Map', icon: Globe2 },
   { label: 'Conjunction Alerts', icon: AlertTriangle },
   { label: 'AI Assistant', icon: Bot },
-  { label: 'Sensor Network', icon: Radar }
+  { label: 'Sensor Network', icon: Radar },
+  { label: 'Mission Configurations', icon: Database },
 ];
 
 /* PAGE SUBTITLES */
@@ -90,7 +111,9 @@ const subtitles: Record<Page, string> = {
   'AI Assistant':
     'Ask the decision-support assistant about alerts and response options.',
   'Sensor Network':
-    'Track the health, latency and coverage of the simulated sensor nodes.'
+    'Track the health, latency and coverage of the simulated sensor nodes.',
+  'Mission Configurations':
+  'Create, manage and store your mission configurations securely.',
 };
 
 /* SENSOR DATA */
@@ -123,6 +146,115 @@ function App() {
   const [sending, setSending] = useState(false);
   const [apiMode, setApiMode] = useState<ApiMode>('unknown');
   const [sensors, setSensors] = useState<Sensor[]>(sensorSeed);
+  const [missions, setMissions] = useState<MissionConfig[]>([]);
+ const [missionsLoading, setMissionsLoading] = useState(false);
+const [missionError, setMissionError] = useState('');
+
+const [missionForm, setMissionForm] = useState({
+  name: '',
+  satellite: '',
+  orbit: 'LEO',
+  riskLevel: 'Low'
+});
+
+const [editingMissionId, setEditingMissionId] = useState<string | null>(null);
+const [savingMission, setSavingMission] = useState(false);
+
+  /* MISSION CONFIGURATION CRUD HANDLERS */
+
+  const resetMissionForm = () => {
+    setMissionForm({
+      name: '',
+      satellite: '',
+      orbit: 'LEO',
+      riskLevel: 'Low'
+    });
+    setEditingMissionId(null);
+  };
+
+  const handleSaveMission = async () => {
+    if (!user) return;
+
+    const missionData = {
+      name: missionForm.name.trim(),
+      satellite: missionForm.satellite.trim(),
+      orbit: missionForm.orbit,
+      riskLevel: missionForm.riskLevel
+    };
+
+    if (!missionData.name || !missionData.satellite) {
+      setMissionError('Please enter a mission name and satellite name.');
+      return;
+    }
+
+    setSavingMission(true);
+    setMissionError('');
+
+    try {
+      if (editingMissionId) {
+        await updateMission(user.uid, editingMissionId, missionData);
+        setMissions(current =>
+          current.map(mission =>
+            mission.id === editingMissionId
+              ? { ...mission, ...missionData, updatedAt: Date.now() }
+              : mission
+          )
+        );
+      } else {
+        const id = await createMission(user.uid, missionData);
+        setMissions(current => [
+          ...current,
+          { id, ...missionData, createdAt: Date.now() }
+        ]);
+      }
+
+      resetMissionForm();
+    } catch (error) {
+      console.error('Could not save mission:', error);
+      setMissionError('Unable to save mission. Please try again.');
+    } finally {
+      setSavingMission(false);
+    }
+  };
+
+  const handleEditMission = (mission: MissionConfig) => {
+    if (!mission.id) return;
+
+    setMissionForm({
+      name: mission.name,
+      satellite: mission.satellite,
+      orbit: mission.orbit,
+      riskLevel: mission.riskLevel
+    });
+    setEditingMissionId(mission.id);
+    setMissionError('');
+  };
+
+  const handleDeleteMission = async (missionId: string) => {
+    if (!user) return;
+    if (!window.confirm('Delete this mission configuration?')) return;
+
+    setMissionError('');
+    try {
+      await deleteMission(user.uid, missionId);
+      setMissions(current =>
+        current.filter(mission => mission.id !== missionId)
+      );
+
+      if (editingMissionId === missionId) {
+        resetMissionForm();
+      }
+    } catch (error) {
+      console.error('Could not delete mission:', error);
+      setMissionError('Unable to delete mission. Please try again.');
+    }
+  };
+
+  const handleCancelMissionEdit = () => {
+    resetMissionForm();
+    setMissionError('');
+  };
+
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -157,6 +289,41 @@ function App() {
 
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+  if (!user) return;
+
+  let active = true;
+
+  const loadMissions = async () => {
+    setMissionsLoading(true);
+    setMissionError('');
+
+    try {
+      const data = await getMissions(user.uid);
+
+      if (active) {
+        setMissions(data);
+      }
+    } catch (error) {
+      console.error('Could not load missions:', error);
+
+      if (active) {
+        setMissionError('Unable to load missions. Please try again.');
+      }
+    } finally {
+      if (active) {
+        setMissionsLoading(false);
+      }
+    }
+  };
+
+  loadMissions();
+
+  return () => {
+    active = false;
+  };
+}, [user]);
 
   const onlineCount = sensors.filter(
     s => sensorState(s.signal) === 'online'
@@ -1158,6 +1325,160 @@ function App() {
 
               </div>
 
+            </section>
+          )}
+
+
+          {/* MISSION CONFIGURATIONS */}
+          {page === 'Mission Configurations' && (
+            <section className="panel detail-page mission-config-page">
+              <div className="panel-head">
+                <div>
+                  <div className="panel-kicker">MISSION MANAGEMENT</div>
+                  <h2>Mission configurations</h2>
+                  <p>Create, manage and store your orbital mission configurations.</p>
+                </div>
+                <span className="beta-tag">FIREBASE CONNECTED</span>
+              </div>
+
+              <div className="mission-form">
+                <h3>{editingMissionId ? 'Edit mission configuration' : 'Create new mission'}</h3>
+                <form
+                  onSubmit={event => {
+                    event.preventDefault();
+                    void handleSaveMission();
+                  }}
+                >
+                  <div className="mission-form-grid">
+                    <div className="mission-field">
+                      <label htmlFor="mission-name">Mission name</label>
+                      <input
+                        id="mission-name"
+                        type="text"
+                        placeholder="Enter mission name"
+                        value={missionForm.name}
+                        required
+                        onChange={event => setMissionForm(current => ({ ...current, name: event.target.value }))}
+                      />
+                    </div>
+                    <div className="mission-field">
+                      <label htmlFor="mission-satellite">Satellite name</label>
+                      <input
+                        id="mission-satellite"
+                        type="text"
+                        placeholder="Enter satellite name"
+                        value={missionForm.satellite}
+                        required
+                        onChange={event => setMissionForm(current => ({ ...current, satellite: event.target.value }))}
+                      />
+                    </div>
+                    <div className="mission-field">
+                      <label htmlFor="mission-orbit">Orbit type</label>
+                      <select
+                        id="mission-orbit"
+                        value={missionForm.orbit}
+                        onChange={event => setMissionForm(current => ({ ...current, orbit: event.target.value }))}
+                      >
+                        <option value="LEO">LEO</option>
+                        <option value="MEO">MEO</option>
+                        <option value="GEO">GEO</option>
+                        <option value="HEO">HEO</option>
+                      </select>
+                    </div>
+                    <div className="mission-field">
+                      <label htmlFor="mission-risk">Risk level</label>
+                      <select
+                        id="mission-risk"
+                        value={missionForm.riskLevel}
+                        onChange={event => setMissionForm(current => ({ ...current, riskLevel: event.target.value }))}
+                      >
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {missionError && <p className="mission-error" role="alert">{missionError}</p>}
+
+                  <div className="mission-form-actions">
+                    <button type="submit" className="btn-primary" disabled={savingMission}>
+                      <Database size={15} />
+                      {savingMission ? 'Saving...' : editingMissionId ? 'Update mission' : 'Save mission'}
+                    </button>
+                    {editingMissionId && (
+                      <button type="button" className="btn-secondary" onClick={handleCancelMissionEdit}>
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              <div className="saved-missions">
+                <div className="panel-head">
+                  <div>
+                    <div className="panel-kicker">FIREBASE REALTIME DATABASE</div>
+                    <h2>Saved missions ({missions.length})</h2>
+                  </div>
+                </div>
+
+                {missionsLoading ? (
+                  <div className="mission-empty">Loading mission configurations...</div>
+                ) : missions.length === 0 ? (
+                  <div className="mission-empty">
+                    <Database size={30} />
+                    <h3>No missions created yet</h3>
+                    <p>Create your first mission using the form above.</p>
+                  </div>
+                ) : (
+                  <div className="mission-list">
+                    {missions.map(mission => (
+                      <div className="mission-card" key={mission.id}>
+                        <div className="mission-card-top">
+                          <div>
+                            <div className="panel-kicker">MISSION CONFIGURATION</div>
+                            <h3>{mission.name}</h3>
+                            <p>Satellite: {mission.satellite}</p>
+                          </div>
+                          <span className={`risk-text ${mission.riskLevel.toLowerCase()}`}>
+                            {mission.riskLevel} risk
+                          </span>
+                        </div>
+
+                        <div className="mission-card-details">
+                          <div>
+                            <span>ORBIT</span>
+                            <strong>{mission.orbit}</strong>
+                          </div>
+                          <div>
+                            <span>CREATED</span>
+                            <strong>{mission.createdAt ? new Date(mission.createdAt).toLocaleDateString() : 'N/A'}</strong>
+                          </div>
+                          <div>
+                            <span>MISSION ID</span>
+                            <strong>{mission.id?.slice(0, 8) || 'N/A'}</strong>
+                          </div>
+                        </div>
+
+                        <div className="mission-card-actions">
+                          <button type="button" className="btn-secondary" onClick={() => handleEditMission(mission)}>
+                            <Settings size={14} /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="mission-delete-btn"
+                            onClick={() => mission.id && void handleDeleteMission(mission.id)}
+                          >
+                            <X size={14} /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
           )}
 

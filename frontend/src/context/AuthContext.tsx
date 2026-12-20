@@ -5,9 +5,9 @@ import {
   useEffect,
   useState,
   type ReactNode
-} from "react";
+} from 'react';
 
-import type { User } from "firebase/auth";
+import type { User } from 'firebase/auth';
 
 import {
   createUserWithEmailAndPassword,
@@ -16,9 +16,9 @@ import {
   signInWithPopup,
   signOut,
   onAuthStateChanged
-} from "firebase/auth";
+} from 'firebase/auth';
 
-import { auth } from "../firebase";
+import { auth } from '../firebase';
 
 type AuthContextType = {
   user: User | null;
@@ -33,12 +33,16 @@ const AuthContext = createContext<AuthContextType | undefined>(
   undefined
 );
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children
+}: {
+  children: ReactNode;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, currentUser => {
       setUser(currentUser);
       setLoading(false);
     });
@@ -83,7 +87,7 @@ export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error('useAuth must be used inside AuthProvider');
   }
 
   return context;
