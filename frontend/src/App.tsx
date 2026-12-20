@@ -26,12 +26,46 @@ import {
 import { alerts, objects } from './data';
 import OrbitScene from './OrbitScene';
 
+const API_URL = 'http://127.0.0.1:8000/api/assistant';
+
 type Page =
   | 'Overview'
   | 'Orbital Map'
   | 'Conjunction Alerts'
   | 'AI Assistant'
   | 'Sensor Network';
+
+type Message = {
+  role: 'user' | 'assistant';
+  text: string;
+};
+
+type ApiMode = 'unknown' | 'live' | 'demo' | 'offline';
+
+const modeBadge: Record<ApiMode, string> = {
+  unknown: 'STANDBY',
+  live: 'LIVE AI',
+  demo: 'DEMO',
+  offline: 'OFFLINE'
+};
+
+const modeText: Record<ApiMode, string> = {
+  unknown: 'Awaiting first message',
+  live: 'Live AI responses',
+  demo: 'Demo responses',
+  offline: 'Backend offline'
+};
+
+/* Turns **bold** markers from the model into real bold text */
+function renderText(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i}>{part.slice(2, -2)}</strong>
+    ) : (
+      part
+    )
+  );
+}
 
 const nav: { label: Page; icon: typeof Globe2 }[] = [
   { label: 'Overview', icon: Gauge },
@@ -82,9 +116,11 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filter, setFilter] = useState('All objects');
   const [question, setQuestion] = useState('');
+  const [sending, setSending] = useState(false);
+  const [apiMode, setApiMode] = useState<ApiMode>('unknown');
   const [sensors, setSensors] = useState<Sensor[]>(sensorSeed);
 
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
       text: 'Hello, Commander. I am your orbital decision-support assistant. I can explain detected conjunctions and outline simulated response options. What would you like to review?'
@@ -130,21 +166,58 @@ function App() {
     sensors.reduce((a, s) => a + s.latency, 0) / sensors.length
   );
 
-  const send = () => {
-    if (!question.trim()) return;
+  /* SEND A MESSAGE TO THE BACKEND ASSISTANT */
 
+  const send = async () => {
     const q = question.trim();
+    if (!q || sending) return;
 
-    setMessages(m => [
-      ...m,
-      { role: 'user', text: q },
-      {
-        role: 'assistant',
-        text: 'Demo response: I would first verify the latest orbit data and uncertainty, assess the time to closest approach, and compare safe maneuver options. This prototype does not issue real spacecraft commands.'
-      }
-    ]);
+    // history = everything said so far (before this new question)
+    const history = messages.map(m => ({ role: m.role, text: m.text }));
 
+    setMessages(prev => [...prev, { role: 'user', text: q }]);
     setQuestion('');
+    setSending(true);
+
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: q, history })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => null);
+        throw new Error(err?.detail || `Request failed (${response.status})`);
+      }
+
+      const data = await response.json();
+      setApiMode(data.mode === 'live' ? 'live' : 'demo');
+
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', text: data.reply ?? 'No response received.' }
+      ]);
+    } catch (err) {
+      console.error(err);
+
+      if (!(err instanceof Error && err.message.startsWith('Too many'))) {
+        setApiMode('offline');
+      }
+
+      setMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          text:
+            err instanceof Error && err.message.startsWith('Too many')
+              ? err.message
+              : 'Unable to connect to the OrbitGuard backend.'
+        }
+      ]);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -226,7 +299,7 @@ function App() {
 
             <div className="system-line">
               <span>API connection</span>
-              <strong>DEMO</strong>
+              <strong>{modeBadge[apiMode]}</strong>
             </div>
           </div>
 
@@ -882,7 +955,7 @@ function App() {
                   <h2>OrbitGuard AI assistant</h2>
                   <p>
                     <span className="pulse" />
-                    Decision-support mode · Demo responses
+                    Decision-support mode · {modeText[apiMode]}
                   </p>
                 </div>
 
@@ -905,11 +978,23 @@ function App() {
                       <small>
                         {m.role === 'assistant' ? 'ORBITGUARD AI' : 'YOU'}
                       </small>
-                      <p>{m.text}</p>
+                      <p>{renderText(m.text)}</p>
                     </div>
 
                   </div>
                 ))}
+
+                {sending && (
+                  <div className="message assistant">
+                    <div className="message-avatar">
+                      <Bot size={16} />
+                    </div>
+                    <div>
+                      <small>ORBITGUARD AI</small>
+                      <p>Analysing…</p>
+                    </div>
+                  </div>
+                )}
 
               </div>
 
@@ -922,9 +1007,13 @@ function App() {
                   placeholder="Ask about a conjunction or response procedure..."
                 />
 
-                <button className="btn-primary" onClick={send}>
+                <button
+                  className="btn-primary"
+                  onClick={send}
+                  disabled={sending}
+                >
                   <MessageSquare size={15} />
-                  Send
+                  {sending ? 'Sending…' : 'Send'}
                 </button>
 
               </div>
