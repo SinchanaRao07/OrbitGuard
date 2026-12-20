@@ -20,11 +20,14 @@ import {
   SlidersHorizontal,
   Sparkles,
   Wifi,
-  X
+  X,
+  LogOut
 } from 'lucide-react';
 
 import { alerts, objects } from './data';
 import OrbitScene from './OrbitScene';
+import Login from './Login';
+import { useAuth } from './context/AuthContext';
 
 const API_URL = 'http://127.0.0.1:8000/api/assistant';
 
@@ -112,6 +115,7 @@ const sensorState = (v: number) =>
   v >= 90 ? 'online' : v >= 75 ? 'degraded' : 'offline';
 
 function App() {
+  const { user, loading, logout } = useAuth();
   const [page, setPage] = useState<Page>('Overview');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filter, setFilter] = useState('All objects');
@@ -220,6 +224,39 @@ function App() {
     }
   };
 
+  /* AUTH GATE (all hooks are above this point) */
+
+  if (loading) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          background: '#060b18',
+          color: '#7d8bab',
+          letterSpacing: '0.2em',
+          fontSize: 12
+        }}
+      >
+        LOADING…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Login />;
+  }
+
+  const displayName: string = user.displayName || user.email || 'Operator';
+  const initials: string =
+    displayName
+      .split(/[\s@._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s: string) => s[0].toUpperCase())
+      .join('') || 'OC';
+
   return (
     <div className="app-shell">
 
@@ -313,12 +350,17 @@ function App() {
             Documentation
           </button>
 
+          <button className="nav-item" onClick={() => logout()}>
+            <LogOut size={17} />
+            Sign out
+          </button>
+
           <div className="profile">
-            <div className="avatar">OC</div>
+            <div className="avatar">{initials}</div>
 
             <div>
-              <b>Operations Crew</b>
-              <small>Project workspace</small>
+              <b>{displayName}</b>
+              <small>{user.email ?? 'Project workspace'}</small>
             </div>
 
             <ChevronDown size={15} />
@@ -366,7 +408,7 @@ function App() {
               <i />
             </button>
 
-            <div className="top-avatar">OC</div>
+            <div className="top-avatar">{initials}</div>
 
           </div>
         </header>
@@ -971,7 +1013,7 @@ function App() {
                     <div className="message-avatar">
                       {m.role === 'assistant'
                         ? <Bot size={16} />
-                        : <span>OC</span>}
+                        : <span>{initials}</span>}
                     </div>
 
                     <div>
